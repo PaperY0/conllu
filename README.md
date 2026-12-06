@@ -44,7 +44,7 @@ CoNLL-U 是 UD 树库（Universal Dependencies 项目，200+ 语言树库）的�
    stats / validate / eval / labels / docs / analyze / dump / roundtrip / compress
    输出：对齐表格 | JSON | TSV | CSV | .conllu.gz（写回后读回自检）
 
- 测试三层：conllu_test.mbt（37 用例）→ tools/golden_test.py（CLI stdout 钉死）
+ 测试三层：conllu_test.mbt（38 用例）→ tools/golden_test.py（CLI stdout 钉死）
           → tools/diff_test.py（与 Python conllu 在 6 个 UD 切分上逐字段对拍）
 ```
 
@@ -61,8 +61,8 @@ CoNLL-U 是 UD 树库（Universal Dependencies 项目，200+ 语言树库）的�
 - **覆盖分析**：`coverage` 一次遍历统计 UPOS 与 DEPREL 命中率、规范外标签、投射性与树深、长句与空节点，CLI 里可直接当语料门槛用；`merge_coverage` 把 dev/test 合成一张表。
 - **按文档评测**：`evaluate_by_document` 按 `# newdoc` 分组算 UAS / LAS，最差的文档排最前；预测漏掉整篇文档时显示为 0 对齐词，不会把分数悄悄摊平。
 - **统计**：句数、词数、多词 token、空节点、注释、最长句、平均句长、涉及的树库；`Stats::to_json()` 与 `Coverage::to_json()` 供别的语言直接取数。
-- **对拍过**：与 Python `conllu` 参考解析器在 UD_English-EWT、UD_Chinese-GSD、UD_Japanese-GSD 的 dev/test 六个切分（6,128 句、107,091 行）上逐字段零差异，见 [DIFF-REPORT.md](DIFF-REPORT.md)。
-- **输出有 golden 兜底**：11 个 CLI 调用的完整 stdout 钉在 `tests/golden/`，CI 每次比对，改格式必现形。
+- **对拍过**：与 Python `conllu` 参考解析器在 UD_English-EWT、UD_Chinese-GSD、UD_Japanese-GSD、UD_Vietnamese-VTB 的 dev/test 八个切分（8,051 句、146,870 行）上逐字段零差异，见 [DIFF-REPORT.md](DIFF-REPORT.md)。
+- **输出有 golden 兜底**：13 个 CLI 调用的完整 stdout 钉在 `tests/golden/`，CI 每次比对，改格式必现形。
 
 ## 安装
 
@@ -131,10 +131,12 @@ test {
 | `CYCLE` | 沿 HEAD 走不到根 |
 | `DEPS_FORMAT` / `DEPS_RANGE` / `DEPS_DEPREL` / `DEPS_MISSING` | DEPS 语法、范围、关系名、空节点缺关系 |
 | `UPOS_UNKNOWN` / `DEPREL_UNKNOWN` | 不在 UD v2 标签集内 |
-| `FORM_EMPTY` / `FORM_SPACE` | FORM 为空或含空白 |
+| `FORM_EMPTY` | FORM 为空 |
 | `SENT_ID_MISSING` / `SENT_ID_DUPLICATE` | 缺 `# sent_id`（警告）/ 重复（错误），由 `validate_documents` 报 |
 | `NEWDOC_ID_DUPLICATE` / `NEWPAR_ID_DUPLICATE` | 文档 id 重用 / 同一文档内段落 id 重用（警告） |
 | `NEWPAR_WITHOUT_DOC` | `# newpar` 出现在任何 `# newdoc` 之前（警告） |
+
+**词内空格是合法的**。UD 指南明确允许 "words with spaces"：越南语用空格分隔音节而非词，`Trả lời`、`phỏng vấn` 都是一个词（UD_Vietnamese-VTB dev 有 5,497 个这样的 token）；法语、捷克语的长数字 `1 000 000` 同理。校验器不把词内空格当错误——0.5.0 及之前版本的 `FORM_SPACE` 检查会把整批通过上游验证的越南语语料拒之门外，0.5.1 已移除该检查并加入越南语回归。
 
 单句层面的错误 `validate` 就能报，但 id 重复这类问题只有把整份文件放在一起看才成立：
 
@@ -313,13 +315,15 @@ python3 tools/diff_test.py --report
 | zh_gsd-ud-test | 500 | 12511 | 0 |
 | ja_gsd-ud-dev | 507 | 12795 | 0 |
 | ja_gsd-ud-test | 543 | 13578 | 0 |
+| vi_vtb-ud-dev | 1123 | 27286 | 0 |
+| vi_vtb-ud-test | 800 | 12493 | 0 |
 
 对拍过程里发现并修掉的两个真实 bug：`8.1:obj` 这类指向空节点的 DEPS 被当成数字 `81`（越界误报），以及增强 DEPS 里合法的 `ref` 关系被判成未知标签。
 
-**golden 回归**。对拍依赖外部语料，只能证明"数字对"，证明不了"输出长什么样"。`tests/golden/cases.json` 把十一个 CLI 调用（`stats` / `validate` / `dump` 三种格式 / `eval` / `docs` / `analyze` / 跨句校验 / JSON 诊断）连同各自的期望 stdout 一起钉住，列顺序、标签大小写、JSON 键名、`pad` 宽度一改就会被抓出来：
+**golden 回归**。对拍依赖外部语料，只能证明"数字对"，证明不了"输出长什么样"。`tests/golden/cases.json` 把十三个 CLI 调用（`stats` / `validate` / `dump` 三种格式 / `eval` / `docs` / `analyze` / 跨句校验 / JSON 诊断 / 越南语词内空格）连同各自的期望 stdout 一起钉住，列顺序、标签大小写、JSON 键名、`pad` 宽度一改就会被抓出来：
 
 ```bash
-python3 tools/golden_test.py            # 比对，11/11 必须全过
+python3 tools/golden_test.py            # 比对，13/13 必须全过
 python3 tools/golden_test.py --update   # 有意改动输出后重新生成
 ```
 

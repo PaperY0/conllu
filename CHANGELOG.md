@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.1 — 2026-12-06
+
+修复一个会把合法语料整批拒之门外的校验 bug（验收反馈）。
+
+- **移除 `FORM_SPACE` 检查**：UD 指南明确允许 "words with spaces"——越南语用
+  空格分隔音节而非词（`Trả lời`、`phỏng vấn` 都是单词），法语/捷克语长数字
+  `1 000 000` 同理。0.5.0 及之前把词内空格判为 Error，导致通过上游验证的
+  UD_Vietnamese-VTB 整批无法导入（dev 切分 5,497 个误报）。`FORM_EMPTY` 保留；
+  制表符本就无法进入字段（`parse` 按其分列）。
+- **越南语进入回归**：`tools/fetch_corpus.py` 新增 UD_Vietnamese-VTB dev/test；
+  差分对拍扩到八个切分（8,051 句 / 146,870 行，零差异，越南语两切分 validate
+  0 诊断）；新增单元测试（词内空格合法 + 空 FORM 仍报错 + roundtrip 保留空格）
+  与两个 golden 用例（`vietnamese_validate` / `vietnamese_roundtrip`）。
+- **差分脚本 TSV 校验修正**：原先反解析空格分隔的行式 dump，词形含空格时字段
+  错位；改为直接对照源文件的制表符分列——TSV 的契约本就是保留原始列值。
+
 ## 0.5.0 — 2026-11-22
 
 JSON 从"CLI 顺手拼"变成库的一等公民，另外补上 CLI 输出的 golden 回归。

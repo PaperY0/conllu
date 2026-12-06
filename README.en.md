@@ -44,8 +44,8 @@ One spine: text is parsed into `Array[Sentence]`, every analysis is a pure funct
    stats / validate / eval / labels / docs / analyze / dump / roundtrip / compress
    output: aligned tables | JSON | TSV | CSV | .conllu.gz (read-back verified)
 
- three test layers: conllu_test.mbt (37 cases) -> tools/golden_test.py (pinned CLI stdout)
-                    -> tools/diff_test.py (field-by-field diff vs Python conllu, 6 UD splits)
+ three test layers: conllu_test.mbt (38 cases) -> tools/golden_test.py (pinned CLI stdout)
+                    -> tools/diff_test.py (field-by-field diff vs Python conllu, 8 UD splits)
 ```
 
 ## Features
@@ -61,8 +61,8 @@ One spine: text is parsed into `Array[Sentence]`, every analysis is a pure funct
 - **Coverage analysis**: `coverage` counts UPOS/DEPREL hits, out-of-spec tags, projectivity and tree depth, long sentences and empty nodes in one pass; `merge_coverage` folds dev/test into one table.
 - **Per-document evaluation**: `evaluate_by_document` scores each `# newdoc` group, worst first; a document missing entirely from the prediction shows 0 aligned tokens instead of being averaged away.
 - **Statistics**: sentences, words, multiword tokens, empty nodes, comments, max/average length, document count; `Stats::to_json()` and `Coverage::to_json()` for other languages to consume.
-- **Differentially tested**: field-by-field identical to the Python `conllu` reference parser on six dev/test splits of UD_English-EWT, UD_Chinese-GSD and UD_Japanese-GSD (6,128 sentences, 107,091 rows) — see [DIFF-REPORT.md](DIFF-REPORT.md).
-- **Golden outputs**: the full stdout of eleven CLI invocations is pinned in `tests/golden/` and compared on every CI run, so any format change is caught immediately.
+- **Differentially tested**: field-by-field identical to the Python `conllu` reference parser on eight dev/test splits of UD_English-EWT, UD_Chinese-GSD, UD_Japanese-GSD and UD_Vietnamese-VTB (8,051 sentences, 146,870 rows) — see [DIFF-REPORT.md](DIFF-REPORT.md).
+- **Golden outputs**: the full stdout of thirteen CLI invocations is pinned in `tests/golden/` and compared on every CI run, so any format change is caught immediately.
 
 ## Installation
 
@@ -109,10 +109,12 @@ Diagnostics are grouped by `code` so a CI step can whitelist or block by categor
 | `CYCLE` | HEAD chain never reaches the root |
 | `DEPS_FORMAT` / `DEPS_RANGE` / `DEPS_DEPREL` / `DEPS_MISSING` | DEPS syntax, range, relation name, empty node without relation |
 | `UPOS_UNKNOWN` / `DEPREL_UNKNOWN` | outside the UD v2 tagset |
-| `FORM_EMPTY` / `FORM_SPACE` | FORM empty or containing whitespace |
+| `FORM_EMPTY` | FORM empty |
 | `SENT_ID_MISSING` / `SENT_ID_DUPLICATE` | missing `# sent_id` (warning) / duplicate (error), reported by `validate_documents` |
 | `NEWDOC_ID_DUPLICATE` / `NEWPAR_ID_DUPLICATE` | reused document id / reused paragraph id within one document (warning) |
 | `NEWPAR_WITHOUT_DOC` | `# newpar` before any `# newdoc` (warning) |
+
+**Word-internal spaces are legal.** The UD guidelines explicitly allow "words with spaces": Vietnamese uses them throughout because spaces delimit syllables, not words (`Trả lời`, `phỏng vấn` are single words; UD_Vietnamese-VTB dev has 5,497 such tokens), and French or Czech long numbers like `1 000 000` work the same way. The validator does not flag them — the `FORM_SPACE` check in 0.5.0 and earlier rejected entire upstream-validated Vietnamese treebanks and was removed in 0.5.1, with Vietnamese regression tests added.
 
 Per-sentence problems are caught by `validate`, but duplicate ids only exist when you look at the whole file:
 
@@ -232,13 +234,15 @@ Current results (details in [DIFF-REPORT.md](DIFF-REPORT.md)):
 | zh_gsd-ud-test | 500 | 12511 | 0 |
 | ja_gsd-ud-dev | 507 | 12795 | 0 |
 | ja_gsd-ud-test | 543 | 13578 | 0 |
+| vi_vtb-ud-dev | 1123 | 27286 | 0 |
+| vi_vtb-ud-test | 800 | 12493 | 0 |
 
 Differential testing caught two real bugs, both fixed: DEPS entries pointing at empty nodes such as `8.1:obj` were parsed as the number `81` (a spurious out-of-range error), and the legal enhanced relation `ref` was flagged as an unknown label.
 
-**Golden regression.** Differential tests need external corpora and only prove "the numbers match", not "the output looks right". `tests/golden/cases.json` pins eleven CLI invocations (`stats` / `validate` / `dump` in three formats / `eval` / `docs` / `analyze` / cross-sentence validation / JSON diagnostics) together with their expected stdout, so column order, label casing, JSON keys and padding width changes are all caught:
+**Golden regression.** Differential tests need external corpora and only prove "the numbers match", not "the output looks right". `tests/golden/cases.json` pins thirteen CLI invocations (`stats` / `validate` / `dump` in three formats / `eval` / `docs` / `analyze` / cross-sentence validation / JSON diagnostics / Vietnamese word-internal spaces) together with their expected stdout, so column order, label casing, JSON keys and padding width changes are all caught:
 
 ```bash
-python3 tools/golden_test.py            # compare; 11/11 must pass
+python3 tools/golden_test.py            # compare; 13/13 must pass
 python3 tools/golden_test.py --update   # regenerate after an intentional change
 ```
 
