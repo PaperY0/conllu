@@ -11,5 +11,7 @@
   {"name": "broken_validate", "args": ["validate", "tests/golden/broken.conllu", "--documents"], "exit": 1},
   {"name": "broken_validate_json", "args": ["validate", "tests/golden/broken.conllu", "--documents", "--format", "json"], "exit": 1},
   {"name": "vietnamese_validate", "args": ["validate", "tests/golden/vietnamese.conllu", "--documents"]},
-  {"name": "vietnamese_roundtrip", "args": ["roundtrip", "tests/golden/vietnamese.conllu"]}
+  {"name": "vietnamese_roundtrip", "args": ["roundtrip", "tests/golden/vietnamese.conllu"]},
+  {"name": "bom_validate", "args": ["validate", "tests/golden/bom.conllu", "--documents"]},
+  {"name": "bom_roundtrip", "args": ["roundtrip", "tests/golden/bom.conllu"]}
 ]
