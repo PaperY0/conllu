@@ -372,6 +372,22 @@ test "validate: enhanced DEPS accept ref and empty-node heads" {
 }
 
 ///|
+test "parse: a leading UTF-8 BOM is an encoding artifact, not content" {
+  let bom = (0xFEFF).unsafe_to_char().to_string()
+  let body : String = "1\tI\tI\tPRON\tPRP\t_\t2\tnsubj\t_\t_\n2\tsaw\tsee\tVERB\tVBD\t_\t0\troot\t_\t_\n"
+  let sentences = @conllu.parse(bom + body)
+  assert_eq(sentences.length(), 1)
+  assert_eq(sentences[0].words()[0].form, "I")
+  // canonical output carries no BOM
+  assert_eq(@conllu.to_string(sentences), body + "\n")
+  // CRLF line endings are accepted too
+  let crlf_text : String = "1\tI\tI\tPRON\tPRP\t_\t2\tnsubj\t_\t_\r\n2\tsaw\tsee\tVERB\tVBD\t_\t0\troot\t_\t_\r\n"
+  let crlf = @conllu.parse(crlf_text)
+  assert_eq(crlf.length(), 1)
+  assert_eq(crlf[0].words()[1].misc, "_")
+}
+
+///|
 test "validate: word-internal spaces are legal (Vietnamese)" {
   // UD guidelines allow "words with spaces"; Vietnamese uses them throughout
   // because spaces delimit syllables, not words. UD_Vietnamese-VTB dev has

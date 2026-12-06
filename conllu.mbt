@@ -471,6 +471,13 @@ fn parse_row(line : String, line_no : Int32) -> Token raise ConlluError {
 /// Parses a complete CoNLL-U document. Blank lines separate sentences; a
 /// leading comment block belongs to the sentence that follows it.
 pub fn parse(text : String) -> Array[Sentence] raise ConlluError {
+  // A leading UTF-8 BOM is an encoding artifact, not content: Windows editors
+  // add it silently, and leaving it in would turn the first ID into "﻿1"
+  // and reject an otherwise valid file.
+  let text = match text.get_char(0) {
+    Some(c) => if c.to_int() == 0xFEFF { text[1:].to_owned() } else { text }
+    None => text
+  }
   let sentences : Array[Sentence] = []
   let mut comments : Array[String] = []
   let mut rows : Array[Token] = []

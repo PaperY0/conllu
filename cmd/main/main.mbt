@@ -40,9 +40,19 @@ fn[T] fail(message : String) -> T {
 }
 
 ///|
+/// Drops a leading UTF-8 BOM so file-level comparisons (roundtrip, dump)
+/// see the same text the parser sees. The BOM is an encoding artifact.
+fn strip_bom(text : String) -> String {
+  match text.get_char(0) {
+    Some(c) => if c.to_int() == 0xFEFF { text[1:].to_owned() } else { text }
+    None => text
+  }
+}
+
+///|
 /// Reads a treebank as UTF-8 text. Files ending in `.gz` are inflated with the
 /// core gzip implementation, so a compressed treebank works without unzipping
-/// it first.
+/// it first. A leading UTF-8 BOM is stripped.
 fn read(path : String) -> String {
   if path.has_suffix(".gz") {
     let bytes = @fs.read_file_to_bytes(path) catch {
@@ -51,13 +61,15 @@ fn read(path : String) -> String {
     let plain = @gzip.decompress(bytes) catch {
       _ => fail("cannot decompress \{path}")
     }
-    @utf8.decode(plain) catch {
+    let decoded = @utf8.decode(plain) catch {
       _ => fail("\{path}: not valid UTF-8")
     }
+    strip_bom(decoded)
   } else {
-    @fs.read_file_to_string(path) catch {
+    let raw = @fs.read_file_to_string(path) catch {
       _ => fail("cannot read \{path}")
     }
+    strip_bom(raw)
   }
 }
 
