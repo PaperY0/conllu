@@ -198,15 +198,12 @@ pub fn validate_sentence(sentence : Sentence) -> Array[Diagnostic] {
     if row.form.is_empty() {
       push(out, row.line, Error, "FORM_EMPTY", "FORM must not be empty")
     }
-    if row.form.contains(" ") || row.form.contains("\t") {
-      push(
-        out,
-        row.line,
-        Error,
-        "FORM_SPACE",
-        "a word FORM must not contain whitespace",
-      )
-    }
+    // Word-internal spaces are legal: the UD guidelines explicitly allow
+    // "words with spaces", and Vietnamese uses them throughout because
+    // spaces delimit syllables, not words (UD_Vietnamese-VTB). Tabs cannot
+    // reach a field: `parse` splits columns on them. So there is no
+    // FORM_SPACE check — flagging legal input as an error rejects whole
+    // upstream-validated treebanks.
     if !upos_tags.contains(row.upos) {
       push(out, row.line, Error, "UPOS_UNKNOWN", "unknown UPOS tag \{row.upos}")
     }

@@ -372,6 +372,24 @@ test "validate: enhanced DEPS accept ref and empty-node heads" {
 }
 
 ///|
+test "validate: word-internal spaces are legal (Vietnamese)" {
+  // UD guidelines allow "words with spaces"; Vietnamese uses them throughout
+  // because spaces delimit syllables, not words. UD_Vietnamese-VTB dev has
+  // 5,497 such tokens — rejecting them breaks the whole treebank.
+  let vi : String = "# sent_id = vi-1\n# text = Trả lời phỏng vấn\n1\tTrả lời\ttrả lời\tVERB\tV\t_\t0\troot\t_\t_\n2\tphỏng vấn\tphỏng vấn\tVERB\tV\t_\t1\txcomp\t_\t_\n"
+  let sentences = @conllu.parse(vi)
+  let diagnostics = @conllu.validate(sentences)
+  assert_eq(diagnostics.length(), 0)
+  // round-trip keeps the spaces untouched
+  assert_eq(@conllu.to_string(sentences), vi + "\n")
+  // an empty FORM is still an error
+  let empty : String = "1\t\t_\tNOUN\tNN\t_\t0\troot\t_\t_\n"
+  let bad = @conllu.validate(@conllu.parse(empty))
+  assert_eq(bad.length(), 1)
+  assert_eq(bad[0].code, "FORM_EMPTY")
+}
+
+///|
 test "json: sentence and document serialization are stable" {
   let sentences = @conllu.parse(
     "# text = hi\n1\thi\thi\tINTJ\tUH\t_\t0\troot\t_\t_\n",
