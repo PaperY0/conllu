@@ -13,8 +13,8 @@
 | README 含目标、安装、使用方法、示例，可复现 | ✅ | `README.mbt.md`（中文）与 `README.en.md`（英文）均含安装 `moon add PaperY0/conllu`、九个子命令用法、真实输出示例、架构图；文档内代码块是 `mbt check` 文档测试，随 `moon test` 执行 |
 | CI 覆盖检查、构建、测试 | ✅ | `.github/workflows/ci.yml`：`check` 矩阵（wasm / wasm-gc / js）依次跑 `moon check` → `moon build` → `moon test`；`interface` job 校验 `.mbti` 与 `moon fmt` 无漂移 |
 | 至少一个可运行示例/最小样例 | ✅ | `examples/demo.py` 九步端到端（自动下载语料），`examples/sample.conllu` 最小语料样例；demo 同时作为 CI `integration` 的一步执行 |
-| 完整测试覆盖核心功能路径 | ✅ | 38 个单元测试（解析/序列化/校验/树/文档/覆盖/评测/增强依存/JSON/越南语词内空格）+ 13 个 golden CLI 回归 + 八个 UD 切分差分对拍（8,051 句 / 146,870 行零差异，含越南语）；覆盖率可量化，见下节 |
-| 发布到 mooncakes.io | ✅ | https://mooncakes.io/docs/#/PaperY0/conllu ，0.1.0–0.5.1 共七个版本，`build_status = success` |
+| 完整测试覆盖核心功能路径 | ✅ | 39 个单元测试（解析/序列化/校验/树/文档/覆盖/评测/增强依存/JSON/越南语词内空格）+ 15 个 golden CLI 回归 + 八个 UD 切分差分对拍（8,051 句 / 146,870 行零差异，含越南语）；覆盖率可量化，见下节 |
+| 发布到 mooncakes.io | ✅ | https://mooncakes.io/docs/#/PaperY0/conllu ，0.1.0–0.5.2 共八个版本，`build_status = success` |
 | OSI 认可的开源许可证 | ✅ | Apache-2.0，见 `LICENSE` |
 | 参考/移植符合原许可证要求 | ✅ | 原创项目，无代码移植；`NOTICE` 列明依赖 moonbitlang/x（Apache-2.0）、测试基准 Python conllu（MIT，仅输出比对）、UD 语料（CC BY-SA 4.0，仅测试夹具，不进仓库与发布包） |
 
@@ -27,11 +27,11 @@ cd conllu
 moon version --all        # 确认 moonc >= 0.10.16
 moon check                # 检查
 moon build                # 构建
-moon test                 # 38/38，含 README 文档测试
+moon test                 # 39/39，含 README 文档测试
 
 python3 tools/fetch_corpus.py   # 下载 UD 测试语料（CC BY-SA 4.0，gitignored）
 python3 tools/diff_test.py      # 与 Python conllu 逐字段对拍，六项检查
-python3 tools/golden_test.py    # 13/13 CLI 输出 golden 回归
+python3 tools/golden_test.py    # 15/15 CLI 输出 golden 回归
 python3 examples/demo.py        # 九步端到端示例，全过才退出 0
 
 moon test --enable-coverage     # 覆盖率（可选）
@@ -47,7 +47,7 @@ Windows 上把 `python3` 换成 `python` 即可，其余命令相同。
 
 | 文件 | 未覆盖行 | 说明 |
 | --- | --- | --- |
-| `cmd/main/main.mbt` | 148 | CLI 分支：文件 I/O、gzip、进程退出码、表格打印；这部分由 golden（13 例）、差分对拍与 demo 在进程级覆盖，不计入单元测试行覆盖 |
+| `cmd/main/main.mbt` | 148 | CLI 分支：文件 I/O、gzip、进程退出码、表格打印；这部分由 golden（15 例）、差分对拍与 demo 在进程级覆盖，不计入单元测试行覆盖 |
 | `conllu.mbt` | 29 | 异常输入分支（列数错误、ID 形态错误等） |
 | `metrics.mbt` | 23 | 长度不一致、空文档等边界路径 |
 | `validate.mbt` | 21 | 部分罕见诊断码 |

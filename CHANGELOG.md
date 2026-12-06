@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.2 — 2026-12-06
+
+导入健壮性：编码产物不再被当成内容。
+
+- **容忍 UTF-8 BOM**：`parse` 与 CLI `read` 都剥掉开头的 BOM（U+FEFF）。Windows
+  编辑器会悄悄加 BOM，0.5.1 及之前会把它留在第一个 ID 里（变成 U+FEFF 紧跟 `1`），报
+  "word ID is not an integer" 而拒掉整份合法文件。规范化输出不带 BOM。
+- **CRLF 行尾**已在 0.5.1 之前支持，本次补上显式回归。
+- 新增单元测试（BOM + CRLF）与两个 golden 用例（`bom_validate` / `bom_roundtrip`），
+  单元测试 39、golden 15。
+
 ## 0.5.1 — 2026-12-06
 
 修复一个会把合法语料整批拒之门外的校验 bug（验收反馈）。

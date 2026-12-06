@@ -44,7 +44,7 @@ CoNLL-U 是 UD 树库（Universal Dependencies 项目，200+ 语言树库）的�
    stats / validate / eval / labels / docs / analyze / dump / roundtrip / compress
    输出：对齐表格 | JSON | TSV | CSV | .conllu.gz（写回后读回自检）
 
- 测试三层：conllu_test.mbt（38 用例）→ tools/golden_test.py（CLI stdout 钉死）
+ 测试三层：conllu_test.mbt（39 用例）→ tools/golden_test.py（CLI stdout 钉死）
           → tools/diff_test.py（与 Python conllu 在 6 个 UD 切分上逐字段对拍）
 ```
 
@@ -62,7 +62,7 @@ CoNLL-U 是 UD 树库（Universal Dependencies 项目，200+ 语言树库）的�
 - **按文档评测**：`evaluate_by_document` 按 `# newdoc` 分组算 UAS / LAS，最差的文档排最前；预测漏掉整篇文档时显示为 0 对齐词，不会把分数悄悄摊平。
 - **统计**：句数、词数、多词 token、空节点、注释、最长句、平均句长、涉及的树库；`Stats::to_json()` 与 `Coverage::to_json()` 供别的语言直接取数。
 - **对拍过**：与 Python `conllu` 参考解析器在 UD_English-EWT、UD_Chinese-GSD、UD_Japanese-GSD、UD_Vietnamese-VTB 的 dev/test 八个切分（8,051 句、146,870 行）上逐字段零差异，见 [DIFF-REPORT.md](DIFF-REPORT.md)。
-- **输出有 golden 兜底**：13 个 CLI 调用的完整 stdout 钉在 `tests/golden/`，CI 每次比对，改格式必现形。
+- **输出有 golden 兜底**：15 个 CLI 调用的完整 stdout 钉在 `tests/golden/`，CI 每次比对，改格式必现形。
 
 ## 安装
 
@@ -89,6 +89,8 @@ test {
   assert_eq(@conllu.to_string(sentences), text + "\n")
 }
 ```
+
+解析容忍 **UTF-8 BOM 与 CRLF 行尾**：二者是编码产物而非内容，Windows 编辑器会悄悄加上 BOM，留着它会把第一个 ID 变成 `\uFEFF1` 而拒掉整份合法文件（0.5.2 修复）。规范化输出不带 BOM。
 
 `Sentence` 同时保留注释和全部行：`sentence.rows()` 拿到 `Word` / `Multiword` / `Empty` 三类行，`sentence.comment("text")` 直接取 `# text = ...` 的值。
 
@@ -320,10 +322,10 @@ python3 tools/diff_test.py --report
 
 对拍过程里发现并修掉的两个真实 bug：`8.1:obj` 这类指向空节点的 DEPS 被当成数字 `81`（越界误报），以及增强 DEPS 里合法的 `ref` 关系被判成未知标签。
 
-**golden 回归**。对拍依赖外部语料，只能证明"数字对"，证明不了"输出长什么样"。`tests/golden/cases.json` 把十三个 CLI 调用（`stats` / `validate` / `dump` 三种格式 / `eval` / `docs` / `analyze` / 跨句校验 / JSON 诊断 / 越南语词内空格）连同各自的期望 stdout 一起钉住，列顺序、标签大小写、JSON 键名、`pad` 宽度一改就会被抓出来：
+**golden 回归**。对拍依赖外部语料，只能证明"数字对"，证明不了"输出长什么样"。`tests/golden/cases.json` 把十五个 CLI 调用（`stats` / `validate` / `dump` 三种格式 / `eval` / `docs` / `analyze` / 跨句校验 / JSON 诊断 / 越南语词内空格）连同各自的期望 stdout 一起钉住，列顺序、标签大小写、JSON 键名、`pad` 宽度一改就会被抓出来：
 
 ```bash
-python3 tools/golden_test.py            # 比对，13/13 必须全过
+python3 tools/golden_test.py            # 比对，15/15 必须全过
 python3 tools/golden_test.py --update   # 有意改动输出后重新生成
 ```
 

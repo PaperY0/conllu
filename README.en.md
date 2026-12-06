@@ -44,7 +44,7 @@ One spine: text is parsed into `Array[Sentence]`, every analysis is a pure funct
    stats / validate / eval / labels / docs / analyze / dump / roundtrip / compress
    output: aligned tables | JSON | TSV | CSV | .conllu.gz (read-back verified)
 
- three test layers: conllu_test.mbt (38 cases) -> tools/golden_test.py (pinned CLI stdout)
+ three test layers: conllu_test.mbt (39 cases) -> tools/golden_test.py (pinned CLI stdout)
                     -> tools/diff_test.py (field-by-field diff vs Python conllu, 8 UD splits)
 ```
 
@@ -62,7 +62,7 @@ One spine: text is parsed into `Array[Sentence]`, every analysis is a pure funct
 - **Per-document evaluation**: `evaluate_by_document` scores each `# newdoc` group, worst first; a document missing entirely from the prediction shows 0 aligned tokens instead of being averaged away.
 - **Statistics**: sentences, words, multiword tokens, empty nodes, comments, max/average length, document count; `Stats::to_json()` and `Coverage::to_json()` for other languages to consume.
 - **Differentially tested**: field-by-field identical to the Python `conllu` reference parser on eight dev/test splits of UD_English-EWT, UD_Chinese-GSD, UD_Japanese-GSD and UD_Vietnamese-VTB (8,051 sentences, 146,870 rows) — see [DIFF-REPORT.md](DIFF-REPORT.md).
-- **Golden outputs**: the full stdout of thirteen CLI invocations is pinned in `tests/golden/` and compared on every CI run, so any format change is caught immediately.
+- **Golden outputs**: the full stdout of fifteen CLI invocations is pinned in `tests/golden/` and compared on every CI run, so any format change is caught immediately.
 
 ## Installation
 
@@ -80,6 +80,8 @@ let sentences = @conllu.parse(text)
 // serialization restores the canonical blank line after each sentence
 @conllu.to_string(sentences) == text + "\n"
 ```
+
+Parsing tolerates a **UTF-8 BOM and CRLF line endings**: both are encoding artifacts, not content. Windows editors add a BOM silently, and leaving it in would turn the first ID into `\uFEFF1` and reject an otherwise valid file (fixed in 0.5.2). Canonical output carries no BOM.
 
 A `Sentence` keeps both comments and every row: `sentence.rows()` returns `Word` / `Multiword` / `Empty` rows, `sentence.comment("text")` reads the `# text = ...` value.
 
@@ -239,10 +241,10 @@ Current results (details in [DIFF-REPORT.md](DIFF-REPORT.md)):
 
 Differential testing caught two real bugs, both fixed: DEPS entries pointing at empty nodes such as `8.1:obj` were parsed as the number `81` (a spurious out-of-range error), and the legal enhanced relation `ref` was flagged as an unknown label.
 
-**Golden regression.** Differential tests need external corpora and only prove "the numbers match", not "the output looks right". `tests/golden/cases.json` pins thirteen CLI invocations (`stats` / `validate` / `dump` in three formats / `eval` / `docs` / `analyze` / cross-sentence validation / JSON diagnostics / Vietnamese word-internal spaces) together with their expected stdout, so column order, label casing, JSON keys and padding width changes are all caught:
+**Golden regression.** Differential tests need external corpora and only prove "the numbers match", not "the output looks right". `tests/golden/cases.json` pins fifteen CLI invocations (`stats` / `validate` / `dump` in three formats / `eval` / `docs` / `analyze` / cross-sentence validation / JSON diagnostics / Vietnamese word-internal spaces) together with their expected stdout, so column order, label casing, JSON keys and padding width changes are all caught:
 
 ```bash
-python3 tools/golden_test.py            # compare; 13/13 must pass
+python3 tools/golden_test.py            # compare; 15/15 must pass
 python3 tools/golden_test.py --update   # regenerate after an intentional change
 ```
 
