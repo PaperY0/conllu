@@ -146,8 +146,30 @@ TSV_HEADER = [
 ]
 
 
+def source_rows(text: str) -> list[tuple[str, str, str, str, str, str]]:
+    """(kind, id, form, upos, head, deprel) from the raw file columns.
+
+    The line dump is space-separated and therefore ambiguous when FORM
+    contains legal word-internal spaces (Vietnamese, see the UD word
+    segmentation guidelines). The TSV contract is to preserve the raw
+    columns, so the TSV check compares against the source file itself
+    rather than re-parsing the dump.
+    """
+    rows: list[tuple[str, str, str, str, str, str]] = []
+    for line in text.splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        cols = line.split("\t")
+        if len(cols) != 10:
+            continue
+        rid = cols[0]
+        kind = "empty" if "." in rid else ("multiword" if "-" in rid else "word")
+        rows.append((kind, rid, cols[1], cols[3], cols[6], cols[7]))
+    return rows
+
+
 def check_tsv(path: Path, reference_lines: list[str]) -> tuple[bool, str]:
-    """The TSV dump must have the documented header and agree with the dump."""
+    """The TSV dump must have the documented header and preserve raw columns."""
     code, out, err = run_cli(["dump", str(path), "--format", "tsv"])
     if code != 0:
         return False, f"tsv dump failed ({code}): {(err or out).strip()[:120]}"
@@ -161,10 +183,7 @@ def check_tsv(path: Path, reference_lines: list[str]) -> tuple[bool, str]:
     expected_sentences, expected_rows = counts_from_dump(reference_lines)
     if len(body) != expected_rows:
         return False, f"tsv has {len(body)} rows, dump has {expected_rows}"
-    kinds = {"w": "word", "m": "multiword", "e": "empty"}
-    reference_rows = [
-        line.split(" ", 5) for line in reference_lines if line[:2] in ("w ", "m ", "e ")
-    ]
+    reference_rows = source_rows(path.read_text(encoding="utf-8"))
     for index, line in enumerate(body):
         fields = line.split("\t")
         if len(fields) != len(TSV_HEADER):
@@ -173,14 +192,14 @@ def check_tsv(path: Path, reference_lines: list[str]) -> tuple[bool, str]:
             continue
         kind, rid, form, upos, head, deprel = reference_rows[index]
         if (
-            fields[2] != kinds.get(kind, kind)
+            fields[2] != kind
             or fields[3] != rid
             or fields[4] != form
             or fields[6] != upos
             or fields[9] != head
             or fields[10] != deprel
         ):
-            return False, f"tsv row {index + 1} disagrees with the dump"
+            return False, f"tsv row {index + 1} disagrees with the source file"
     return True, ""
 
 

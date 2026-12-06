@@ -34,6 +34,11 @@ SOURCES = [
         "ja_gsd",
         ["dev", "test"],
     ),
+    (
+        "UD_Vietnamese-VTB",
+        "vi_vtb",
+        ["dev", "test"],
+    ),
 ]
 
 

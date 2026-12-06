@@ -1,0 +1,13 @@
+# sent_id = vi-1
+# text = Tất cả đường bêtông nội đồng là thành quả
+1	Tất cả	tất cả	PRON	_	_	2	det	_	Gloss=all
+2	đường	đường	NOUN	_	_	6	nsubj	_	Gloss=road
+3	bêtông	bêtông	NOUN	_	_	2	nmod	_	Gloss=concrete
+4	nội đồng	nội đồng	NOUN	_	_	2	nmod	_	Gloss=country
+5	là	là	AUX	_	_	6	cop	_	Gloss=be
+6	thành quả	thành quả	NOUN	_	_	0	root	_	Gloss=achievement
+
+# sent_id = vi-2
+# text = Trả lời phỏng vấn
+1	Trả lời	trả lời	VERB	V	_	0	root	_	_
+2	phỏng vấn	phỏng vấn	VERB	V	_	1	xcomp	_	_
